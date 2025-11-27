@@ -8,7 +8,6 @@ type Message struct {
 }
 
 func (m Message) PrettyPrint() {
-	fmt.Println("pretty printing msg")
 	m.Header.PrettyPrint()
 
 	fmt.Printf("%d question(s):\n", len(m.Questions))
