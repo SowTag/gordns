@@ -3,6 +3,7 @@ package dns
 import (
 	"errors"
 	"fmt"
+	"gordns/internal/utils"
 )
 
 const HeaderByteCount = 12
@@ -26,11 +27,6 @@ type Header struct {
 	NumberOfAdditionalRRs uint16
 }
 
-// network byte order is big endian
-func uint16FromTwoBytes(msb, lsb byte) uint16 {
-	return uint16(msb)<<8 | uint16(lsb)
-}
-
 func CreateHeaderFromBytes(bytes []byte) (*Header, error) {
 	if len(bytes) < HeaderByteCount {
 		return nil, HeaderNotLongEnoughError
@@ -39,7 +35,7 @@ func CreateHeaderFromBytes(bytes []byte) (*Header, error) {
 	headerBytes := bytes[:HeaderByteCount]
 
 	return &Header{
-		TransactionID:         uint16FromTwoBytes(headerBytes[0], headerBytes[1]),
+		TransactionID:         utils.Uint16FromTwoBytes(headerBytes[0], headerBytes[1]),
 		QueryResponse:         (headerBytes[2] & 0b10000000) != 0,
 		Opcode:                (headerBytes[2] & 0b01111000) >> 3,
 		AuthoritativeAnswer:   (headerBytes[2] & 0b00000100) != 0,
@@ -49,10 +45,10 @@ func CreateHeaderFromBytes(bytes []byte) (*Header, error) {
 		AuthenticData:         (headerBytes[3] & 0b00100000) != 0,
 		CheckingDisabled:      (headerBytes[3] & 0b00010000) != 0,
 		ResponseCode:          headerBytes[3] & 0b00001111,
-		NumberOfQuestions:     uint16FromTwoBytes(headerBytes[4], headerBytes[5]),
-		NumberOfAnswers:       uint16FromTwoBytes(headerBytes[6], headerBytes[7]),
-		NumberOfAuthorityRRs:  uint16FromTwoBytes(headerBytes[8], headerBytes[9]),
-		NumberOfAdditionalRRs: uint16FromTwoBytes(headerBytes[10], headerBytes[11]),
+		NumberOfQuestions:     utils.Uint16FromTwoBytes(headerBytes[4], headerBytes[5]),
+		NumberOfAnswers:       utils.Uint16FromTwoBytes(headerBytes[6], headerBytes[7]),
+		NumberOfAuthorityRRs:  utils.Uint16FromTwoBytes(headerBytes[8], headerBytes[9]),
+		NumberOfAdditionalRRs: utils.Uint16FromTwoBytes(headerBytes[10], headerBytes[11]),
 	}, nil
 }
 
