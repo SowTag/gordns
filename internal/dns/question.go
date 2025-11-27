@@ -2,6 +2,7 @@ package dns
 
 import (
 	"fmt"
+	"gordns/internal/utils"
 	"strings"
 )
 
@@ -16,20 +17,16 @@ func (q Question) PrettyPrint() {
 }
 
 func ParseQuestionsFromBytes(buf []byte, expectedQuestionCount uint16) ([]*Question, error) {
-	fmt.Printf("parsing question buffer: %x\n", buf)
-
 	var questions []*Question
 
 	offset := 0
 
-	for len(questions) != int(expectedQuestionCount) {
+	for len(questions) != int(expectedQuestionCount) && offset < len(buf) {
 
 		var labels []string
 
 		for buf[offset] != 0 {
 			labelLength := buf[offset]
-
-			fmt.Println("Label length:", labelLength)
 
 			labelStart := offset + 1 // the offset itself contains the label length
 			labelEnd := offset + int(labelLength) + 1
@@ -39,10 +36,25 @@ func ParseQuestionsFromBytes(buf []byte, expectedQuestionCount uint16) ([]*Quest
 		}
 
 		questions = append(questions, &Question{
-			Name: strings.Join(labels, "."),
+			Name:  strings.Join(labels, "."),
+			Type:  utils.Uint16FromTwoBytes(buf[offset+1], buf[offset+2]),
+			Class: utils.Uint16FromTwoBytes(buf[offset+3], buf[offset+4]),
 		})
 
+		// o = 00 (NUL terminating previous label)
+		// o + 1 = type
+		// o + 2 = type
+		// o + 3 = class
+		// o + 4 = class
+		// o + 5 = start of next name
+		offset += 5 // 1 byte for the NULL terminating labels, 4 bytes for QTYPE/QCLASS
 	}
 
-	return questions, nil
+	var err error
+
+	if len(questions) != int(expectedQuestionCount) {
+		err = fmt.Errorf("expected %d questions, got %d", expectedQuestionCount, len(questions))
+	}
+
+	return questions, err
 }
